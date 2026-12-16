@@ -39,4 +39,17 @@ object ColorMath {
         }
         return channel(16) or channel(8) or channel(0)
     }
+
+    /** Moves [color] towards black or white until it reads against [background] at the given contrast ratio. */
+    fun readable(color: Int, background: Int, minimum: Double = 3.0): Int {
+        if (contrast(color, background) >= minimum) return color
+        val target = onColor(background)
+        var step = 1
+        while (step <= 20) {
+            val candidate = mix(color, target, step / 20f)
+            if (contrast(candidate, background) >= minimum) return candidate
+            step++
+        }
+        return target
+    }
 }
