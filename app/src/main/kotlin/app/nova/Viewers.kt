@@ -71,7 +71,6 @@ import androidx.compose.ui.graphics.Brush
 import app.nova.core.design.LocalNovaTokens
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.coroutineScope
