@@ -1,0 +1,4 @@
+<paths>
+    <external-path name="shared" path="." />
+    <cache-path name="incoming" path="incoming/" />
+</paths>
