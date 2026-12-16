@@ -56,7 +56,8 @@ fun novaTokens(
     return NovaTokens(
         background = rgb(background),
         onBackground = rgb(ColorMath.onColor(background)),
-        accent = rgb(accent),
+        // An accent that would vanish into the background is nudged until it can be read.
+        accent = rgb(ColorMath.readable(accent, background, 3.0)),
         lightShadow = rgb(ColorMath.mix(background, 0xFFFFFF, (lightMix * highlightIntensity).coerceIn(0f, 1f))),
         darkShadow = rgb(ColorMath.mix(background, 0x000000, (darkMix * shadowIntensity).coerceIn(0f, 1f))),
         depth = depth,
@@ -77,13 +78,34 @@ fun NovaTheme(target: NovaTokens, dark: Boolean, animate: Boolean = true, conten
     val accent by animateColorAsState(target.accent, tween(time), label = "accent")
     val tokens = target.copy(background = background, accent = accent)
     val base = if (dark) darkColorScheme() else lightColorScheme()
+    val bg = tokens.background.toArgb() and 0xFFFFFF
+    val ac = tokens.accent.toArgb() and 0xFFFFFF
+    val ink = tokens.onBackground
+    val second = if (tokens.secondary == Color.Unspecified) tokens.accent else tokens.secondary
+    // Every Material colour is derived from the theme so no widget falls back to a clashing default.
     val scheme = base.copy(
         primary = tokens.accent,
+        onPrimary = rgb(ColorMath.onColor(ac)),
+        primaryContainer = rgb(ColorMath.mix(bg, ac, 0.28f)),
+        onPrimaryContainer = ink,
+        secondary = second,
+        onSecondary = rgb(ColorMath.onColor(second.toArgb() and 0xFFFFFF)),
+        secondaryContainer = rgb(ColorMath.mix(bg, ac, 0.22f)),
+        onSecondaryContainer = ink,
+        tertiary = second,
         background = tokens.background,
         surface = tokens.background,
-        surfaceVariant = rgb(ColorMath.mix(tokens.background.toArgb() and 0xFFFFFF, if (dark) 0xFFFFFF else 0x000000, 0.08f)),
-        onBackground = tokens.onBackground,
-        onSurface = tokens.onBackground,
+        surfaceVariant = rgb(ColorMath.mix(bg, if (dark) 0xFFFFFF else 0x000000, 0.08f)),
+        onSurfaceVariant = ink.copy(alpha = 0.78f),
+        surfaceContainer = rgb(ColorMath.mix(bg, if (dark) 0xFFFFFF else 0x000000, 0.05f)),
+        surfaceContainerHigh = rgb(ColorMath.mix(bg, if (dark) 0xFFFFFF else 0x000000, 0.09f)),
+        surfaceContainerHighest = rgb(ColorMath.mix(bg, if (dark) 0xFFFFFF else 0x000000, 0.12f)),
+        outline = ink.copy(alpha = 0.5f),
+        outlineVariant = ink.copy(alpha = 0.22f),
+        onBackground = ink,
+        onSurface = ink,
+        inverseSurface = ink,
+        inverseOnSurface = tokens.background,
     )
     CompositionLocalProvider(LocalNovaTokens provides tokens, LocalContentColor provides tokens.onBackground) {
         MaterialTheme(colorScheme = scheme, content = content)
