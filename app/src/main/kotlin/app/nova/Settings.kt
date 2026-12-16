@@ -188,19 +188,7 @@ fun SettingsScreen(
             }
             if (cat == 0) {
             Text(stringResource(R.string.ui_style), style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                styles.forEachIndexed { index, label ->
-                    val active = settings.style == index
-                    NeuCard(Modifier.weight(1f).fillMaxHeight(), onClick = { onStyle(index) }, padding = Space.s) {
-                        Text(
-                            (if (active) "● " else "") + stringResource(label),
-                            Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-            }
+            StylePicker(settings.style, styles, onStyle)
 
 
             }

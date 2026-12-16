@@ -330,19 +330,12 @@ fun AppScreen(
                 }) { closeVideo() }
             }
             if (!rail) {
-                NeuCard(Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s), padding = 0.dp, corner = 32.dp) {
-                    NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0.dp)) {
-                        tabs.forEach { (target, label, icon) ->
-                            NavigationBarItem(
-                                selected = route == target,
-                                onClick = { route = target },
-                                icon = { Glyph(icon, tint = if (route == target) Color.White else LocalNovaTokens.current.onBackground) },
-                                label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary),
-                            )
-                        }
-                    }
-                }
+                NovaDock(
+                    tabs.map { DockItem(it.second, it.third) },
+                    tabs.indexOfFirst { it.first == route }.coerceAtLeast(0),
+                    { route = tabs[it].first },
+                    Modifier.padding(horizontal = Space.m, vertical = Space.s),
+                )
             }
         }
         }

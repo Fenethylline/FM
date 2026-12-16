@@ -2,6 +2,9 @@ package app.nova
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.luminance
@@ -228,4 +231,58 @@ fun ThemePreviewDialog(spec: ThemeSpec, onDismiss: () -> Unit, onApply: () -> Un
         confirmButton = { TextButton(onClick = onApply) { Text(stringResource(R.string.apply)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Style choices as big cards, each previewing the real look. The whole card is the touch target. */
+@Composable
+fun StylePicker(selected: Int, names: List<Int>, onSelect: (Int) -> Unit) {
+    val tokens = LocalNovaTokens.current
+    val columns = 3
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        names.indices.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+                row.forEach { index ->
+                    val active = selected == index
+                    val shown = tokens.copy(style = index)
+                    Column(
+                        Modifier.weight(1f)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                            .clickable { onSelect(index) }
+                            .padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalNovaTokens provides shown) {
+                            val second = if (tokens.secondary == Color.Unspecified) tokens.accent else tokens.secondary
+                            Box(
+                                Modifier.fillMaxWidth().height(76.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                                    .background(
+                                        if (shown.wantsGlow()) Brush.linearGradient(listOf(tokens.accent.copy(alpha = 0.55f), second.copy(alpha = 0.3f)))
+                                        else Brush.linearGradient(listOf(tokens.background, tokens.background)),
+                                    )
+                                    .then(
+                                        if (active) Modifier.border(2.dp, tokens.accent, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                                        else Modifier,
+                                    )
+                                    .padding(10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                NeuCard(Modifier.fillMaxSize(), padding = 0.dp, corner = 14.dp) {
+                                    Box(Modifier.align(Alignment.Center).size(16.dp).background(tokens.accent, CircleShape))
+                                }
+                            }
+                        }
+                        Text(
+                            (if (active) "✓ " else "") + stringResource(names[index]),
+                            Modifier.padding(top = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
 }

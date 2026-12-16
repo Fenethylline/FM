@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,7 +28,7 @@ fun PermissionScreen(asked: Boolean, onRequest: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(painterResource(R.drawable.logo), null, Modifier.size(140.dp).clip(CircleShape))
+        Image(painterResource(R.drawable.logo), null, Modifier.size(140.dp).clip(RoundedCornerShape(32.dp)))
         Spacer(Modifier.height(32.dp))
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(16.dp))
@@ -79,7 +80,7 @@ fun SplashScreen(progress: Float) {
                         rotationY = (1f - value) * 90f
                         cameraDistance = 12f * density
                     }
-                    .clip(CircleShape),
+                    .clip(RoundedCornerShape(44.dp)),
             )
         }
         Text(stringResource(R.string.app_name), color = Color.White, style = MaterialTheme.typography.headlineLarge)

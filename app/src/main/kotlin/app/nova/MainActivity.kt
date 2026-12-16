@@ -63,14 +63,14 @@ class MainActivity : ComponentActivity() {
         // Weak devices skip the decorative animations.
         val lowRam = getSystemService(ActivityManager::class.java).isLowRamDevice
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        themeMode = prefs.getInt("theme", 0)
+        themeMode = prefs.getInt("theme", 1)
         var accent by mutableStateOf(prefs.getInt("accent", DEFAULT_ACCENT))
-        var background by mutableStateOf(prefs.getInt("background", -1))
+        var background by mutableStateOf(prefs.getInt("background", DEFAULT_BACKGROUND))
         var editingColors by mutableStateOf(false)
         var animations by mutableStateOf(prefs.getBoolean("animations", true))
         var depth by mutableStateOf(prefs.getInt("depth", 6))
         var corner by mutableStateOf(prefs.getInt("corner", 24))
-        var style by mutableStateOf(prefs.getInt("style", 0).coerceIn(0, ThemeSpec.MAX_STYLE))
+        var style by mutableStateOf(prefs.getInt("style", 11).coerceIn(0, ThemeSpec.MAX_STYLE))
         var secondary by mutableStateOf(prefs.getInt("secondary", -1))
         var shadow by mutableStateOf(prefs.getInt("shadow", 100))
         var highlight by mutableStateOf(prefs.getInt("highlight", 100))
@@ -217,6 +217,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val PREFS = "settings"
-        const val DEFAULT_ACCENT = 0x7B5CFF
+        const val DEFAULT_ACCENT = 0xFFB300
+        const val DEFAULT_BACKGROUND = 0x0C0C10
     }
 }
