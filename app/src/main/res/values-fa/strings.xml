@@ -306,4 +306,20 @@
     <string name="pl_glass">شیشه‌ای شناور</string>
     <string name="pl_color">رنگی</string>
     <string name="pl_minimal">مینیمال</string>
+    <string name="cat_motion">حرکت و حس لمس</string>
+    <string name="sub_appearance">حالت، سبک، شکل، سایه و اندازهٔ متن</string>
+    <string name="sub_themes">تم‌های آماده، ترکیبی و ذخیره‌شده</string>
+    <string name="sub_colors">پالت، پس‌زمینه و رنگ دلخواه</string>
+    <string name="sub_motion">انیمیشن و لرزش</string>
+    <string name="sub_files">نمای فایل‌ها و فایل‌های مخفی</string>
+    <string name="sub_storage">فضای مصرف‌شده روی گوشی</string>
+    <string name="sub_video">چیدمان پخش‌کننده، ژست‌ها و تاریخچه</string>
+    <string name="sub_privacy">گاوصندوق و دسترسی به فایل‌ها</string>
+    <string name="sub_language">فارسی یا انگلیسی</string>
+    <string name="sub_about">نسخه و خروج</string>
+    <string name="reset_appearance">بازگرداندن ظاهر به پیش‌فرض</string>
+    <string name="backgrounds">پس‌زمینه‌ها</string>
+    <string name="keep_screen">روشن ماندن صفحه هنگام پخش</string>
+    <string name="keep_screen_hint">صفحه هنگام ویدیو خاموش نمی‌شود</string>
+    <string name="shape_and_light">شکل و نور</string>
 </resources>

@@ -306,4 +306,20 @@
     <string name="pl_glass">Floating glass</string>
     <string name="pl_color">Colourful</string>
     <string name="pl_minimal">Minimal</string>
+    <string name="cat_motion">Motion and feel</string>
+    <string name="sub_appearance">Mode, style, shape, shadows and text size</string>
+    <string name="sub_themes">Ready-made, hybrid and saved themes</string>
+    <string name="sub_colors">Palettes, backgrounds and custom colours</string>
+    <string name="sub_motion">Animations and vibration</string>
+    <string name="sub_files">File view and hidden files</string>
+    <string name="sub_storage">Space used on this phone</string>
+    <string name="sub_video">Player layout, gestures and history</string>
+    <string name="sub_privacy">Vault and file access</string>
+    <string name="sub_language">Persian or English</string>
+    <string name="sub_about">Version and exit</string>
+    <string name="reset_appearance">Reset appearance to default</string>
+    <string name="backgrounds">Backgrounds</string>
+    <string name="keep_screen">Keep screen on while playing</string>
+    <string name="keep_screen_hint">The screen will not dim during video</string>
+    <string name="shape_and_light">Shape and light</string>
 </resources>
