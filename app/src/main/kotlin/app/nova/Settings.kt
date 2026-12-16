@@ -2,6 +2,7 @@ package app.nova
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.nova.core.common.ThemeSpec
 import app.nova.core.design.IconSize
@@ -27,6 +27,7 @@ import app.nova.core.design.LocalNovaTokens
 import app.nova.core.design.NeuCard
 import app.nova.core.design.Space
 import app.nova.core.design.rgb
+import kotlin.math.roundToInt
 
 data class AppSettings(
     val themeMode: Int,
@@ -34,48 +35,42 @@ data class AppSettings(
     val accent: Int,
     val style: Int = 0,
     val fontScale: Float = 1f,
-    val spec: ThemeSpec = ThemeSpec(0x6C7CFF, -1, 6, 24),
+    val spec: ThemeSpec = ThemeSpec(0xFFB300, 0x0C0C10, 6, 24, 11),
 )
 
 /** Theme gallery groups: 0 all, 1 dark, 2 light, 3 colourful, 4 glass, 5 minimal. */
-private val categories = listOf(
-    R.string.cat_all_themes, R.string.theme_cat_dark, R.string.theme_cat_light,
-    R.string.theme_cat_colorful, R.string.theme_cat_glass, R.string.theme_cat_minimal,
-)
-
 private class Preset(val name: String, val category: Int, val spec: ThemeSpec)
 
+/** Every preset has its own name, colours and style; none repeats a palette or hybrid theme. */
 private val presets = listOf(
-    Preset("Nebula", 1, ThemeSpec(0x7B5CFF, -1, 6, 24)),
-    Preset("Ocean", 1, ThemeSpec(0x1E9BFF, 0x0B1422, 7, 26)),
-    Preset("Emerald", 1, ThemeSpec(0x00BFA5, 0x0C1715, 6, 22)),
-    Preset("Ruby", 1, ThemeSpec(0xE83E6B, 0x170D12, 6, 24)),
-    Preset("AMOLED", 1, ThemeSpec(0x9A7BFF, 0x000000, 0, 24)),
-    Preset("Midnight", 1, ThemeSpec(0x5C8DFF, 0x0A0E1A, 6, 24)),
-    Preset("Graphite", 1, ThemeSpec(0xFF9F43, 0x1B1B1F, 5, 20)),
-    Preset("Forest", 1, ThemeSpec(0x4CAF50, 0x0F1A12, 6, 24)),
-    Preset("Snow", 2, ThemeSpec(0x5B4BE0, 0xE9ECF4, 6, 24)),
-    Preset("Sand", 2, ThemeSpec(0xD9822B, 0xF1E9DC, 6, 24)),
-    Preset("Mint", 2, ThemeSpec(0x0FA38A, 0xE3F1EC, 6, 24)),
-    Preset("Lavender", 2, ThemeSpec(0x7B5CFF, 0xECE8F6, 6, 26)),
-    Preset("Rose", 2, ThemeSpec(0xE83E6B, 0xF6E7EB, 6, 24)),
+    Preset("Nebula", 1, ThemeSpec(0x7B5CFF, 0x14131F, 6, 24, 11)),
+    Preset("Deep Sea", 1, ThemeSpec(0x1E9BFF, 0x0B1422, 7, 26, 0)),
+    Preset("Obsidian", 1, ThemeSpec(0xFFB300, 0x0C0C10, 6, 24, 11)),
+    Preset("Jade Night", 1, ThemeSpec(0x00BFA5, 0x0C1715, 6, 22, 12)),
+    Preset("Wine", 1, ThemeSpec(0xE83E6B, 0x170D12, 6, 24, 4)),
+    Preset("AMOLED", 1, ThemeSpec(0x9A7BFF, 0x000000, 0, 24, 10)),
+    Preset("Midnight", 1, ThemeSpec(0x5C8DFF, 0x0A0E1A, 6, 24, 8)),
+    Preset("Moss", 1, ThemeSpec(0x4CAF50, 0x0F1A12, 6, 24, 9)),
+    Preset("Snow", 2, ThemeSpec(0x5B4BE0, 0xE9ECF4, 6, 24, 0)),
+    Preset("Sand", 2, ThemeSpec(0xD9822B, 0xF1E9DC, 6, 24, 12)),
+    Preset("Mint", 2, ThemeSpec(0x0FA38A, 0xE3F1EC, 6, 24, 9)),
+    Preset("Lilac", 2, ThemeSpec(0x7B5CFF, 0xECE8F6, 6, 26, 3)),
+    Preset("Blush", 2, ThemeSpec(0xE83E6B, 0xF6E7EB, 6, 24, 4)),
+    Preset("Cloud", 2, ThemeSpec(0x3B82F6, 0xF4F6FA, 4, 20, 8)),
     Preset("Sunset", 3, ThemeSpec(0xFF6B35, 0x2A1420, 6, 28, 3)),
     Preset("Candy", 3, ThemeSpec(0xFF4FA3, 0x2B1530, 7, 30, 3)),
-    Preset("Lime", 3, ThemeSpec(0x9BE000, 0x13190A, 6, 24, 3)),
-    Preset("Aqua", 3, ThemeSpec(0x00D4FF, 0x08202A, 6, 28, 3)),
-    Preset("Aurora Glass", 4, ThemeSpec(0x7B5CFF, 0x10122B, 8, 28, 1)),
-    Preset("Ice Glass", 4, ThemeSpec(0x5CC8FF, 0x0B1A2A, 8, 28, 1)),
-    Preset("Rose Glass", 4, ThemeSpec(0xFF5C9A, 0x240F1C, 8, 28, 1)),
-    Preset("Frost Glass", 4, ThemeSpec(0x4B6CFF, 0xDCE6F5, 6, 28, 1)),
+    Preset("Lime", 3, ThemeSpec(0x9BE000, 0x13190A, 6, 24, 11)),
+    Preset("Aqua", 3, ThemeSpec(0x00D4FF, 0x08202A, 6, 28, 12)),
+    Preset("Neon Tokyo", 3, ThemeSpec(0xFF2BD6, 0x0A0A14, 4, 14, 7, 0x00F0FF)),
+    Preset("Aurora Night", 4, ThemeSpec(0x7B5CFF, 0x10122B, 8, 28, 1)),
+    Preset("Ice", 4, ThemeSpec(0x5CC8FF, 0x0B1A2A, 8, 28, 5)),
+    Preset("Rose Quartz", 4, ThemeSpec(0xFF5C9A, 0x240F1C, 8, 28, 13)),
+    Preset("Frost", 4, ThemeSpec(0x4B6CFF, 0xDCE6F5, 6, 28, 1)),
+    Preset("Northern Lights", 4, ThemeSpec(0x00E5A8, 0x0A1626, 8, 28, 6, 0x7B5CFF)),
     Preset("Paper", 5, ThemeSpec(0x111111, 0xFFFFFF, 0, 12, 2)),
-    Preset("Ink", 5, ThemeSpec(0xFFFFFF, 0x101010, 0, 12, 2)),
+    Preset("Ink", 5, ThemeSpec(0xFFFFFF, 0x101010, 0, 12, 10)),
     Preset("Slate", 5, ThemeSpec(0x4C8DFF, 0x1C2128, 0, 16, 2)),
-    Preset("Sepia", 5, ThemeSpec(0xB5651D, 0xF3EAD7, 0, 14, 2)),
-)
-
-private val accents = listOf(
-    0x1E7BFF, 0x7B5CFF, 0xE8890C, 0x16A765, 0xE83E6B, 0x00A3A3, 0xFF5252, 0xFFC107,
-    0x9C27B0, 0x3F51B5, 0x8BC34A, 0xFF7043, 0x00BCD4, 0xEC407A, 0x795548, 0x607D8B,
+    Preset("Sepia", 5, ThemeSpec(0xB5651D, 0xF3EAD7, 0, 14, 10)),
 )
 
 private val styles = listOf(
@@ -84,10 +79,23 @@ private val styles = listOf(
     R.string.style_outline, R.string.style_premium, R.string.style_softui, R.string.style_hybrid,
 )
 
-private val settingCategories = listOf(
-    R.string.cat_appearance, R.string.cat_themes, R.string.cat_colors, R.string.cat_animations, R.string.cat_files,
-    R.string.cat_storage, R.string.cat_video, R.string.cat_privacy, R.string.cat_performance, R.string.cat_accessibility,
-    R.string.cat_language, R.string.cat_about,
+private val darkBackgrounds = listOf(0x000000, 0x0C0C10, 0x121826, 0x1B1B1F, 0x10122B, 0x0F1A12, 0x240F1C, 0x2A1F14)
+private val lightBackgrounds = listOf(0xFFFFFF, 0xF2F2F2, 0xE9ECF4, 0xF1E9DC, 0xE3F1EC, 0xF6E7EB, 0xE6EEF8, 0xF4EEFA)
+
+/** Settings pages: title, short description, icon. The same order is used for the pages below. */
+private class Page(val title: Int, val hint: Int, val icon: Int)
+
+private val pages = listOf(
+    Page(R.string.cat_appearance, R.string.sub_appearance, R.drawable.ic_image),
+    Page(R.string.cat_themes, R.string.sub_themes, R.drawable.ic_star),
+    Page(R.string.cat_colors, R.string.sub_colors, R.drawable.ic_edit),
+    Page(R.string.cat_motion, R.string.sub_motion, R.drawable.ic_speed),
+    Page(R.string.cat_files, R.string.sub_files, R.drawable.ic_folder),
+    Page(R.string.cat_storage, R.string.sub_storage, R.drawable.ic_storage),
+    Page(R.string.cat_video, R.string.sub_video, R.drawable.ic_video),
+    Page(R.string.cat_privacy, R.string.sub_privacy, R.drawable.ic_lock),
+    Page(R.string.cat_language, R.string.sub_language, R.drawable.ic_sort),
+    Page(R.string.cat_about, R.string.sub_about, R.drawable.ic_info),
 )
 
 /** View and visibility choices used by the file browser. */
@@ -123,188 +131,255 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
-    var view by remember { mutableIntStateOf(Display.view(context)) }
-    var hidden by remember { mutableStateOf(Display.hidden(context)) }
-    var cat by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(-1) }
+    BackHandler(enabled = page >= 0) { page = -1 }
 
     Centered(modifier) {
-        ScreenHeader(stringResource(R.string.settings), onExit)
+        ScreenHeader(
+            stringResource(if (page < 0) R.string.settings else pages[page].title),
+            if (page < 0) onExit else ({ page = -1 }),
+        )
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(Space.l),
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.l).padding(bottom = Space.l),
             verticalArrangement = Arrangement.spacedBy(Space.l),
         ) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                settingCategories.forEachIndexed { index, label ->
-                    FilterChip(selected = cat == index, onClick = { cat = index }, label = { Text(stringResource(label)) })
-                }
-            }
-            SectionHeader(stringResource(settingCategories[cat]))
-            if (cat == 5) StorageWidget(resumeCount, onStorage)
-
-            if (cat == 0) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-                listOf(2 to R.string.theme_light, 1 to R.string.theme_dark, 0 to R.string.theme_system).forEach { (mode, label) ->
-                    val active = settings.themeMode == mode
-                    NeuCard(Modifier.weight(1f).fillMaxHeight(), onClick = { onThemeMode(mode) }, padding = Space.m) {
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            IconTile(
-                                if (active) R.drawable.ic_check else R.drawable.ic_image,
-                                if (active) MaterialTheme.colorScheme.primary else Color(0xFF6B7385),
-                                IconSize.tile,
-                            )
-                            Text(stringResource(label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+            when (page) {
+                -1 -> pages.forEachIndexed { index, item ->
+                    NeuCard(Modifier.fillMaxWidth(), onClick = { page = index }, padding = Space.m) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+                            IconTile(item.icon, MaterialTheme.colorScheme.primary)
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(item.title), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(item.hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LocalNovaTokens.current.onBackground.copy(alpha = 0.7f),
+                                )
+                            }
+                            Glyph(R.drawable.ic_chevron)
                         }
                     }
                 }
-            }
-            if (cat == 2) {
-            Text(stringResource(R.string.theme_color), style = MaterialTheme.typography.labelLarge)
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(Space.s),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                accents.forEach { value ->
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape).clickable { onAccent(value) }.padding(6.dp)
-                            .background(rgb(value), CircleShape)
-                            .border(
-                                if (settings.accent == value) 3.dp else 0.dp,
-                                if (settings.accent == value) LocalNovaTokens.current.onBackground else Color.Transparent,
-                                CircleShape,
-                            ),
-                    )
+                0 -> AppearancePage(settings, onThemeMode, onStyle, onPreset, onFontScale)
+                1 -> ThemesSection(settings.spec, onPreset, presets.map { it.name to it.spec })
+                2 -> ColorsPage(settings, onAccent, onPreset, onColors)
+                3 -> {
+                    Panel {
+                        SwitchRow(R.string.animations, R.string.animations_hint, settings.animations, onAnimations)
+                        SwitchRow(R.string.haptics, R.string.haptics_hint, haptics, onHaptics)
+                        Text(
+                            stringResource(R.string.perf_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalNovaTokens.current.onBackground.copy(alpha = 0.7f),
+                        )
+                    }
                 }
-                TextButton(onClick = onColors) { Text(stringResource(R.string.colors)) }
-            }
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                TextButton(onClick = { onAccent(context.getColor(android.R.color.system_accent1_500) and 0xFFFFFF) }) {
-                    Text(stringResource(R.string.system_colors))
+                4 -> {
+                    var view by remember { mutableIntStateOf(Display.view(context)) }
+                    var hidden by remember { mutableStateOf(Display.hidden(context)) }
+                    Panel {
+                        Text(stringResource(R.string.file_display), style = MaterialTheme.typography.labelLarge)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                            viewLabels.forEachIndexed { index, label ->
+                                FilterChip(
+                                    selected = view == index,
+                                    onClick = {
+                                        view = index
+                                        Display.setView(context, index)
+                                    },
+                                    label = { Text(stringResource(label)) },
+                                )
+                            }
+                        }
+                        SwitchRow(R.string.hidden, R.string.hidden_hint, hidden) {
+                            hidden = it
+                            Display.setHidden(context, it)
+                        }
+                    }
                 }
-            }
-            if (cat == 2) {
-                PalettesSection(settings.spec, onPreset)
-            }
-
-            }
-            if (cat == 0) {
-            Text(stringResource(R.string.ui_style), style = MaterialTheme.typography.labelLarge)
-            StylePicker(settings.style, styles, onStyle)
-
-
-            }
-            if (cat == 1) {
-                ThemesSection(settings.spec, onPreset, presets.map { it.name to it.spec })
-            }
-            if (cat == 0 || cat == 9) {
-            Text(stringResource(R.string.font_size), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                listOf(0.85f, 1f, 1.15f, 1.3f).forEach { value ->
-                    FilterChip(
-                        selected = settings.fontScale == value,
-                        onClick = { onFontScale(value) },
-                        label = { Text("${(value * 100).toInt()}%") },
-                    )
+                5 -> StorageWidget(resumeCount, onStorage)
+                6 -> VideoPage(context)
+                7 -> {
+                    SettingRow(R.drawable.ic_lock, stringResource(R.string.vault), onSecurity)
+                    SettingRow(R.drawable.ic_folder, stringResource(R.string.file_access), onAccess)
                 }
-            }
-
-            }
-            if (cat == 3 || cat == 8) {
-            SwitchRow(R.string.animations, R.string.animations_hint, settings.animations, onAnimations)
-
-
-                Text(stringResource(R.string.perf_hint), style = MaterialTheme.typography.bodySmall)
-            }
-            if (cat == 3 || cat == 9) SwitchRow(R.string.haptics, R.string.haptics_hint, haptics, onHaptics)
-            if (cat == 6) {
-            val playerPrefs = remember { context.getSharedPreferences("video", Context.MODE_PRIVATE) }
-            var skipSeconds by remember { mutableIntStateOf(playerPrefs.getInt("skip_seconds", 10)) }
-            var holdSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("hold_speed", 2f)) }
-            var barUi by remember { mutableIntStateOf(playerPrefs.getInt("player_ui", 1)) }
-            Text(stringResource(R.string.player_layout), style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                listOf(R.string.pl_classic, R.string.pl_glass, R.string.pl_color, R.string.pl_minimal).forEachIndexed { index, label ->
-                    FilterChip(
-                        selected = barUi == index,
-                        onClick = {
-                            barUi = index
-                            playerPrefs.edit().putInt("player_ui", index).apply()
-                        },
-                        label = { Text(stringResource(label)) },
-                    )
-                }
-            }
-            Text(stringResource(R.string.skip_seconds), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                listOf(5, 10, 15, 30).forEach { value ->
-                    FilterChip(
-                        selected = skipSeconds == value,
-                        onClick = {
-                            skipSeconds = value
-                            playerPrefs.edit().putInt("skip_seconds", value).apply()
-                        },
-                        label = { Text("$value") },
-                    )
-                }
-            }
-            Text(stringResource(R.string.hold_speed), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                listOf(1.5f, 2f, 3f).forEach { value ->
-                    FilterChip(
-                        selected = holdSpeed == value,
-                        onClick = {
-                            holdSpeed = value
-                            playerPrefs.edit().putFloat("hold_speed", value).apply()
-                        },
-                        label = { Text(value.toString().removeSuffix(".0") + "x") },
-                    )
-                }
-            }
-            Text(stringResource(R.string.gestures_help), style = MaterialTheme.typography.bodySmall)
-
-
-            }
-            if (cat == 4) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                viewLabels.forEachIndexed { index, label ->
-                    FilterChip(
-                        selected = view == index,
-                        onClick = {
-                            view = index
-                            Display.setView(context, index)
-                        },
-                        label = { Text(stringResource(label)) },
-                    )
-                }
-            }
-            SwitchRow(R.string.hidden, R.string.hidden_hint, hidden) {
-                hidden = it
-                Display.setHidden(context, it)
-            }
-
-
-            }
-            if (cat == 6) {
-            SettingRow(R.drawable.ic_timer, stringResource(R.string.clear_history)) {
-                History.clear(context)
-                toast(context, R.string.history_cleared)
-            }
-
-
-            }
-            if (cat == 7) {
-            SettingRow(R.drawable.ic_lock, stringResource(R.string.vault), onSecurity)
-            SettingRow(R.drawable.ic_folder, stringResource(R.string.file_access), onAccess)
-
-
-            }
-            if (cat == 10) SettingRow(R.drawable.ic_info, stringResource(R.string.language_switch), onLanguage)
-            if (cat == 11) {
-                Text(stringResource(R.string.about, version), style = MaterialTheme.typography.bodySmall)
-                SettingRow(R.drawable.ic_close, stringResource(R.string.exit_app)) {
-                    (context as? ComponentActivity)?.finishAndRemoveTask()
+                8 -> SettingRow(R.drawable.ic_sort, stringResource(R.string.language_switch), onLanguage)
+                9 -> {
+                    Panel {
+                        Text(stringResource(R.string.about, version), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    SettingRow(R.drawable.ic_close, stringResource(R.string.exit_app)) {
+                        (context as? ComponentActivity)?.finishAndRemoveTask()
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AppearancePage(
+    settings: AppSettings,
+    onThemeMode: (Int) -> Unit,
+    onStyle: (Int) -> Unit,
+    onPreset: (ThemeSpec) -> Unit,
+    onFontScale: (Float) -> Unit,
+) {
+    val spec = settings.spec
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+        listOf(2 to R.string.theme_light, 1 to R.string.theme_dark, 0 to R.string.theme_system).forEach { (mode, label) ->
+            val active = settings.themeMode == mode
+            NeuCard(Modifier.weight(1f).fillMaxHeight(), onClick = { onThemeMode(mode) }, padding = Space.m) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconTile(
+                        if (active) R.drawable.ic_check else R.drawable.ic_image,
+                        if (active) MaterialTheme.colorScheme.primary else Color(0xFF6B7385),
+                        IconSize.tile,
+                    )
+                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+        }
+    }
+    Text(stringResource(R.string.ui_style), style = MaterialTheme.typography.titleSmall)
+    StylePicker(settings.style, styles, onStyle)
+
+    Text(stringResource(R.string.shape_and_light), style = MaterialTheme.typography.titleSmall)
+    Panel {
+        LabeledSlider(R.string.depth, spec.depth.toFloat(), 0f..12f) { onPreset(spec.copy(depth = it.roundToInt())) }
+        LabeledSlider(R.string.corner, spec.corner.toFloat(), 0f..40f) { onPreset(spec.copy(corner = it.roundToInt())) }
+        LabeledSlider(R.string.shadow_strength, spec.shadow.toFloat(), 0f..200f) { onPreset(spec.copy(shadow = it.roundToInt())) }
+        LabeledSlider(R.string.highlight_strength, spec.highlight.toFloat(), 0f..200f) { onPreset(spec.copy(highlight = it.roundToInt())) }
+    }
+
+    Text(stringResource(R.string.font_size), style = MaterialTheme.typography.titleSmall)
+    Panel {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            listOf(0.85f, 1f, 1.15f, 1.3f, 1.4f).forEach { value ->
+                FilterChip(
+                    selected = settings.fontScale == value,
+                    onClick = { onFontScale(value) },
+                    label = { Text("${(value * 100).toInt()}%") },
+                )
+            }
+        }
+    }
+    TextButton(onClick = {
+        onThemeMode(1)
+        onPreset(ThemeSpec(0xFFB300, 0x0C0C10, 6, 24, 11))
+        onFontScale(1f)
+    }) { Text(stringResource(R.string.reset_appearance)) }
+}
+
+@Composable
+private fun ColorsPage(settings: AppSettings, onAccent: (Int) -> Unit, onPreset: (ThemeSpec) -> Unit, onColors: () -> Unit) {
+    val context = LocalContext.current
+    PalettesSection(settings.spec, onPreset)
+    Text(stringResource(R.string.backgrounds), style = MaterialTheme.typography.labelLarge)
+    listOf(darkBackgrounds, lightBackgrounds).forEach { group ->
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            group.forEach { value ->
+                val active = settings.spec.background == value
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape)
+                        .clickable { onPreset(settings.spec.copy(background = value)) }
+                        .background(rgb(value), CircleShape)
+                        .border(
+                            if (active) 3.dp else 1.dp,
+                            if (active) MaterialTheme.colorScheme.primary else LocalNovaTokens.current.onBackground.copy(alpha = 0.25f),
+                            CircleShape,
+                        ),
+                )
+            }
+        }
+    }
+    if (android.os.Build.VERSION.SDK_INT >= 31) {
+        TextButton(onClick = { onAccent(context.getColor(android.R.color.system_accent1_500) and 0xFFFFFF) }) {
+            Text(stringResource(R.string.system_colors))
+        }
+    }
+    Button(onClick = onColors) { Text(stringResource(R.string.colors)) }
+}
+
+@Composable
+private fun VideoPage(context: Context) {
+    val playerPrefs = remember { context.getSharedPreferences("video", Context.MODE_PRIVATE) }
+    var skipSeconds by remember { mutableIntStateOf(playerPrefs.getInt("skip_seconds", 10)) }
+    var holdSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("hold_speed", 2f)) }
+    var barUi by remember { mutableIntStateOf(playerPrefs.getInt("player_ui", 1)) }
+    var keepScreen by remember { mutableStateOf(playerPrefs.getBoolean("keep_screen", true)) }
+    Panel {
+        Text(stringResource(R.string.player_layout), style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            listOf(R.string.pl_classic, R.string.pl_glass, R.string.pl_color, R.string.pl_minimal).forEachIndexed { index, label ->
+                FilterChip(
+                    selected = barUi == index,
+                    onClick = {
+                        barUi = index
+                        playerPrefs.edit().putInt("player_ui", index).apply()
+                    },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
+        Text(stringResource(R.string.skip_seconds), style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            listOf(5, 10, 15, 30).forEach { value ->
+                FilterChip(
+                    selected = skipSeconds == value,
+                    onClick = {
+                        skipSeconds = value
+                        playerPrefs.edit().putInt("skip_seconds", value).apply()
+                    },
+                    label = { Text("$value") },
+                )
+            }
+        }
+        Text(stringResource(R.string.hold_speed), style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            listOf(1.5f, 2f, 3f).forEach { value ->
+                FilterChip(
+                    selected = holdSpeed == value,
+                    onClick = {
+                        holdSpeed = value
+                        playerPrefs.edit().putFloat("hold_speed", value).apply()
+                    },
+                    label = { Text(value.toString().removeSuffix(".0") + "x") },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.gestures_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalNovaTokens.current.onBackground.copy(alpha = 0.7f),
+        )
+        SwitchRow(R.string.keep_screen, R.string.keep_screen_hint, keepScreen) {
+            keepScreen = it
+            playerPrefs.edit().putBoolean("keep_screen", it).apply()
+        }
+    }
+    SettingRow(R.drawable.ic_timer, stringResource(R.string.clear_history)) {
+        History.clear(context)
+        toast(context, R.string.history_cleared)
+    }
+}
+
+/** A raised group of settings. */
+@Composable
+private fun Panel(content: @Composable ColumnScope.() -> Unit) {
+    NeuCard(Modifier.fillMaxWidth(), padding = Space.m) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.m), content = content)
+    }
+}
+
+@Composable
+private fun LabeledSlider(label: Int, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+    Column {
+        Row {
+            Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            Text(value.roundToInt().toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        Slider(value = value, onValueChange = onChange, valueRange = range)
     }
 }
 
@@ -313,7 +388,11 @@ private fun SwitchRow(title: Int, hint: Int, checked: Boolean, onChange: (Boolea
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(title))
-            Text(stringResource(hint), style = MaterialTheme.typography.labelSmall)
+            Text(
+                stringResource(hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = LocalNovaTokens.current.onBackground.copy(alpha = 0.7f),
+            )
         }
         Switch(checked = checked, onCheckedChange = onChange)
     }

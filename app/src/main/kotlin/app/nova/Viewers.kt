@@ -382,7 +382,7 @@ fun VideoViewer(session: VideoSession, onClose: () -> Unit) {
         AndroidView(
             factory = {
                 PlayerView(it).apply {
-                    keepScreenOn = true
+                    keepScreenOn = prefs.getBoolean("keep_screen", true)
                     setControllerVisibilityListener(
                         PlayerView.ControllerVisibilityListener { visibility -> controls = visibility == View.VISIBLE },
                     )
