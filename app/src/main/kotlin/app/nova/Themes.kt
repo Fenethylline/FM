@@ -235,19 +235,20 @@ fun ThemePreviewDialog(spec: ThemeSpec, onDismiss: () -> Unit, onApply: () -> Un
 
 /** Style choices as big cards, each previewing the real look. The whole card is the touch target. */
 @Composable
-fun StylePicker(selected: Int, names: List<Int>, onSelect: (Int) -> Unit) {
+fun StylePicker(selected: Int, items: List<Pair<Int, Int>>, onSelect: (Int) -> Unit) {
     val tokens = LocalNovaTokens.current
     val columns = 3
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        names.indices.chunked(columns).forEach { row ->
+        items.indices.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                 row.forEach { index ->
-                    val active = selected == index
-                    val shown = tokens.copy(style = index)
+                    val styleId = items[index].first
+                    val active = selected == styleId
+                    val shown = tokens.copy(style = styleId)
                     Column(
                         Modifier.weight(1f)
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                            .clickable { onSelect(index) }
+                            .clickable { onSelect(styleId) }
                             .padding(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -273,7 +274,7 @@ fun StylePicker(selected: Int, names: List<Int>, onSelect: (Int) -> Unit) {
                             }
                         }
                         Text(
-                            (if (active) "✓ " else "") + stringResource(names[index]),
+                            (if (active) "✓ " else "") + stringResource(items[index].second),
                             Modifier.padding(top = 6.dp),
                             style = MaterialTheme.typography.labelMedium,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

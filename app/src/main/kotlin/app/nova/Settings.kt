@@ -87,15 +87,12 @@ private class Page(val title: Int, val hint: Int, val icon: Int)
 
 private val pages = listOf(
     Page(R.string.cat_appearance, R.string.sub_appearance, R.drawable.ic_image),
-    Page(R.string.cat_themes, R.string.sub_themes, R.drawable.ic_star),
-    Page(R.string.cat_colors, R.string.sub_colors, R.drawable.ic_edit),
-    Page(R.string.cat_motion, R.string.sub_motion, R.drawable.ic_speed),
-    Page(R.string.cat_files, R.string.sub_files, R.drawable.ic_folder),
-    Page(R.string.cat_storage, R.string.sub_storage, R.drawable.ic_storage),
-    Page(R.string.cat_video, R.string.sub_video, R.drawable.ic_video),
-    Page(R.string.cat_privacy, R.string.sub_privacy, R.drawable.ic_lock),
+    Page(R.string.cat_color_accent, R.string.sub_color_accent, R.drawable.ic_edit),
+    Page(R.string.cat_effects, R.string.sub_effects, R.drawable.ic_star),
+    Page(R.string.cat_interface, R.string.sub_interface, R.drawable.ic_speed),
     Page(R.string.cat_language, R.string.sub_language, R.drawable.ic_sort),
-    Page(R.string.cat_about, R.string.sub_about, R.drawable.ic_info),
+    Page(R.string.cat_other, R.string.sub_other, R.drawable.ic_info),
+    Page(R.string.cat_advanced, R.string.sub_advanced, R.drawable.ic_lock),
 )
 
 /** View and visibility choices used by the file browser. */
@@ -160,72 +157,58 @@ fun SettingsScreen(
                         }
                     }
                 }
-                0 -> AppearancePage(settings, onThemeMode, onStyle, onPreset, onFontScale)
-                1 -> ThemesSection(settings.spec, onPreset, presets.map { it.name to it.spec })
-                2 -> ColorsPage(settings, onAccent, onPreset, onColors)
-                3 -> {
-                    Panel {
-                        SwitchRow(R.string.animations, R.string.animations_hint, settings.animations, onAnimations)
-                        SwitchRow(R.string.haptics, R.string.haptics_hint, haptics, onHaptics)
-                        Text(
-                            stringResource(R.string.perf_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalNovaTokens.current.onBackground.copy(alpha = 0.7f),
-                        )
-                    }
-                }
-                4 -> {
-                    var view by remember { mutableIntStateOf(Display.view(context)) }
-                    var hidden by remember { mutableStateOf(Display.hidden(context)) }
-                    Panel {
-                        Text(stringResource(R.string.file_display), style = MaterialTheme.typography.labelLarge)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                            viewLabels.forEachIndexed { index, label ->
-                                FilterChip(
-                                    selected = view == index,
-                                    onClick = {
-                                        view = index
-                                        Display.setView(context, index)
-                                    },
-                                    label = { Text(stringResource(label)) },
-                                )
-                            }
-                        }
-                        SwitchRow(R.string.hidden, R.string.hidden_hint, hidden) {
-                            hidden = it
-                            Display.setHidden(context, it)
-                        }
-                    }
-                }
-                5 -> StorageWidget(resumeCount, onStorage)
-                6 -> VideoPage(context)
-                7 -> {
+                0 -> AppearancePage(settings, onThemeMode, onStyle)
+                1 -> ColorsPage(settings, onAccent, onPreset, onColors)
+                2 -> EffectsPage(settings, onPreset)
+                3 -> InterfacePage(settings, haptics, onHaptics, onAnimations, onFontScale)
+                4 -> SettingRow(R.drawable.ic_sort, stringResource(R.string.language_switch), onLanguage)
+                5 -> {
+                    StorageWidget(resumeCount, onStorage)
                     SettingRow(R.drawable.ic_lock, stringResource(R.string.vault), onSecurity)
                     SettingRow(R.drawable.ic_folder, stringResource(R.string.file_access), onAccess)
-                }
-                8 -> SettingRow(R.drawable.ic_sort, stringResource(R.string.language_switch), onLanguage)
-                9 -> {
-                    Panel {
-                        Text(stringResource(R.string.about, version), style = MaterialTheme.typography.bodyMedium)
-                    }
+                    Panel { Text(stringResource(R.string.about, version), style = MaterialTheme.typography.bodyMedium) }
                     SettingRow(R.drawable.ic_close, stringResource(R.string.exit_app)) {
                         (context as? ComponentActivity)?.finishAndRemoveTask()
                     }
                 }
+                6 -> AdvancedPage(settings, onThemeMode, onStyle, onPreset, onFontScale)
             }
         }
     }
 }
 
+/** The five main looks, in the order users see them. The other styles stay available under Advanced. */
+private val mainStyles = listOf(
+    4 to R.string.style_skeu,
+    0 to R.string.style_neu,
+    1 to R.string.style_glass,
+    3 to R.string.style_clay,
+    7 to R.string.style_cyber,
+)
+
+private val extraStyles = listOf(
+    2 to R.string.style_flat, 5 to R.string.style_liquid, 6 to R.string.style_aurora, 8 to R.string.style_fluent,
+    9 to R.string.style_m3, 10 to R.string.style_outline, 11 to R.string.style_premium, 12 to R.string.style_softui,
+    13 to R.string.style_hybrid,
+)
+
 @Composable
-private fun AppearancePage(
-    settings: AppSettings,
-    onThemeMode: (Int) -> Unit,
-    onStyle: (Int) -> Unit,
-    onPreset: (ThemeSpec) -> Unit,
-    onFontScale: (Float) -> Unit,
-) {
-    val spec = settings.spec
+private fun AppearancePage(settings: AppSettings, onThemeMode: (Int) -> Unit, onStyle: (Int) -> Unit) {
+    ModeRow(settings, onThemeMode)
+    Text(stringResource(R.string.ui_style), style = MaterialTheme.typography.titleSmall)
+    StylePicker(settings.style, mainStyles, onStyle)
+    val extra = extraStyles.firstOrNull { it.first == settings.style }
+    if (extra != null) {
+        Text(
+            stringResource(R.string.current_style) + ": " + stringResource(extra.second),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalNovaTokens.current.onBackground.copy(alpha = 0.7f),
+        )
+    }
+}
+
+@Composable
+private fun ModeRow(settings: AppSettings, onThemeMode: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         listOf(2 to R.string.theme_light, 1 to R.string.theme_dark, 0 to R.string.theme_system).forEach { (mode, label) ->
             val active = settings.themeMode == mode
@@ -241,18 +224,39 @@ private fun AppearancePage(
             }
         }
     }
-    Text(stringResource(R.string.ui_style), style = MaterialTheme.typography.titleSmall)
-    StylePicker(settings.style, styles, onStyle)
+}
 
-    Text(stringResource(R.string.shape_and_light), style = MaterialTheme.typography.titleSmall)
-    Panel {
-        LabeledSlider(R.string.depth, spec.depth.toFloat(), 0f..12f) { onPreset(spec.copy(depth = it.roundToInt())) }
-        LabeledSlider(R.string.corner, spec.corner.toFloat(), 0f..40f) { onPreset(spec.copy(corner = it.roundToInt())) }
-        LabeledSlider(R.string.shadow_strength, spec.shadow.toFloat(), 0f..200f) { onPreset(spec.copy(shadow = it.roundToInt())) }
-        LabeledSlider(R.string.highlight_strength, spec.highlight.toFloat(), 0f..200f) { onPreset(spec.copy(highlight = it.roundToInt())) }
+/** Shadow and depth controls, tucked into a panel that can be collapsed. */
+@Composable
+private fun EffectsPage(settings: AppSettings, onPreset: (ThemeSpec) -> Unit) {
+    val spec = settings.spec
+    var open by rememberSaveable { mutableStateOf(true) }
+    NeuCard(Modifier.fillMaxWidth(), onClick = { open = !open }, padding = Space.m) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.shadow_depth), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(if (open) "−" else "+", style = MaterialTheme.typography.titleLarge)
+        }
     }
+    androidx.compose.animation.AnimatedVisibility(open) {
+        Panel {
+            LabeledSlider(R.string.shadow_strength, spec.shadow.toFloat(), 0f..200f) { onPreset(spec.copy(shadow = it.roundToInt())) }
+            LabeledSlider(R.string.depth, spec.depth.toFloat(), 0f..12f) { onPreset(spec.copy(depth = it.roundToInt())) }
+            LabeledSlider(R.string.highlight_strength, spec.highlight.toFloat(), 0f..200f) { onPreset(spec.copy(highlight = it.roundToInt())) }
+            LabeledSlider(R.string.corner, spec.corner.toFloat(), 0f..40f) { onPreset(spec.copy(corner = it.roundToInt())) }
+        }
+    }
+}
 
-    Text(stringResource(R.string.font_size), style = MaterialTheme.typography.titleSmall)
+@Composable
+private fun InterfacePage(
+    settings: AppSettings,
+    haptics: Boolean,
+    onHaptics: (Boolean) -> Unit,
+    onAnimations: (Boolean) -> Unit,
+    onFontScale: (Float) -> Unit,
+) {
+    val context = LocalContext.current
+    Text(stringResource(R.string.interface_text), style = MaterialTheme.typography.titleSmall)
     Panel {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             listOf(0.85f, 1f, 1.15f, 1.3f, 1.4f).forEach { value ->
@@ -264,6 +268,52 @@ private fun AppearancePage(
             }
         }
     }
+    Text(stringResource(R.string.interface_motion), style = MaterialTheme.typography.titleSmall)
+    Panel {
+        SwitchRow(R.string.animations, R.string.animations_hint, settings.animations, onAnimations)
+        SwitchRow(R.string.haptics, R.string.haptics_hint, haptics, onHaptics)
+        Text(
+            stringResource(R.string.perf_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalNovaTokens.current.onBackground.copy(alpha = 0.7f),
+        )
+    }
+    Text(stringResource(R.string.interface_files), style = MaterialTheme.typography.titleSmall)
+    var view by remember { mutableIntStateOf(Display.view(context)) }
+    var hidden by remember { mutableStateOf(Display.hidden(context)) }
+    Panel {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            viewLabels.forEachIndexed { index, label ->
+                FilterChip(
+                    selected = view == index,
+                    onClick = {
+                        view = index
+                        Display.setView(context, index)
+                    },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
+        SwitchRow(R.string.hidden, R.string.hidden_hint, hidden) {
+            hidden = it
+            Display.setHidden(context, it)
+        }
+    }
+    Text(stringResource(R.string.interface_media), style = MaterialTheme.typography.titleSmall)
+    VideoPage(context)
+}
+
+@Composable
+private fun AdvancedPage(
+    settings: AppSettings,
+    onThemeMode: (Int) -> Unit,
+    onStyle: (Int) -> Unit,
+    onPreset: (ThemeSpec) -> Unit,
+    onFontScale: (Float) -> Unit,
+) {
+    Text(stringResource(R.string.more_styles), style = MaterialTheme.typography.titleSmall)
+    StylePicker(settings.style, extraStyles, onStyle)
+    ThemesSection(settings.spec, onPreset, presets.map { it.name to it.spec })
     TextButton(onClick = {
         onThemeMode(1)
         onPreset(ThemeSpec(0xFFB300, 0x0C0C10, 6, 24, 11))

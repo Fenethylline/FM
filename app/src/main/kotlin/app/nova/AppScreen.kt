@@ -206,128 +206,137 @@ fun AppScreen(
             }
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            AnimatedContent(
-                targetState = route,
+            SwipePager(
+                index = tabs.indexOfFirst { it.first == route },
+                count = tabs.size,
+                enabled = true,
+                animate = settings.animations,
+                onSelect = { route = tabs[it].first },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                transitionSpec = {
-                    val time = if (settings.animations) 260 else 0
-                    (fadeIn(tween(time)) + scaleIn(tween(time), initialScale = 0.96f) + slideInHorizontally(tween(time)) { it / 10 })
-                        .togetherWith(fadeOut(tween(time / 2)))
-                },
-                label = "screens",
-            ) { current ->
-                val screen = Modifier.fillMaxSize()
-                when (current) {
-                    Route.HOME -> HomeScreen(screen, media, resumeCount, onOpen = { target ->
-                        when (target) {
-                            Target.SETTINGS -> route = Route.SETTINGS
-                            Target.STORAGE -> route = Route.STORAGE
-                            Target.PHOTOS -> route = Route.PHOTOS
-                            Target.VIDEOS -> route = Route.VIDEOS
-                            Target.MUSIC -> route = Route.MUSIC
-                            Target.TRASH -> route = Route.TRASH
-                            Target.VAULT -> route = Route.SECURITY
-                            Target.SEARCH -> route = Route.FILES
-                            else -> {
-                                place = target
-                                route = Route.PLACE
+            ) { swiping ->
+                AnimatedContent(
+                    targetState = route,
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        val time = if (settings.animations && !swiping) 260 else 0
+                        (fadeIn(tween(time)) + scaleIn(tween(time), initialScale = 0.96f) + slideInHorizontally(tween(time)) { it / 10 })
+                            .togetherWith(fadeOut(tween(time / 2)))
+                    },
+                    label = "screens",
+                ) { current ->
+                    val screen = Modifier.fillMaxSize()
+                    when (current) {
+                        Route.HOME -> HomeScreen(screen, media, resumeCount, onOpen = { target ->
+                            when (target) {
+                                Target.SETTINGS -> route = Route.SETTINGS
+                                Target.STORAGE -> route = Route.STORAGE
+                                Target.PHOTOS -> route = Route.PHOTOS
+                                Target.VIDEOS -> route = Route.VIDEOS
+                                Target.MUSIC -> route = Route.MUSIC
+                                Target.TRASH -> route = Route.TRASH
+                                Target.VAULT -> route = Route.SECURITY
+                                Target.SEARCH -> route = Route.FILES
+                                else -> {
+                                    place = target
+                                    route = Route.PLACE
+                                }
+                            }
+                        }, onFile = openAny)
+                        Route.FILES, Route.PLACE -> {
+                            val target = if (current == Route.FILES) Target.SEARCH else place
+                            val category = when (target) {
+                                Target.DOCUMENTS -> Category.DOCUMENTS
+                                Target.APK -> Category.APK
+                                Target.ARCHIVES -> Category.ARCHIVES
+                                Target.FAVORITES -> Category.FAVORITES
+                                // STORAGE stands for the large-files list here.
+                                Target.STORAGE -> Category.LARGE
+                                else -> null
+                            }
+                            val folder = if (target == Target.SDCARD) {
+                                removableRoot(context) ?: root
+                            } else if (target == Target.DOWNLOADS) {
+                                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                            } else {
+                                root
+                            }
+                            val title = when (target) {
+                                Target.DOCUMENTS -> R.string.cat_documents
+                                Target.APK -> R.string.cat_apk
+                                Target.ARCHIVES -> R.string.cat_archives
+                                Target.FAVORITES -> R.string.cat_favorites
+                                Target.STORAGE -> R.string.cat_large
+                                Target.DOWNLOADS -> R.string.cat_downloads
+                                Target.INTERNAL -> R.string.internal_storage
+                                Target.SDCARD -> R.string.sd_card
+                                else -> R.string.cat_all
+                            }
+                            key(target) {
+                                BrowserScreen(
+                                    modifier = screen,
+                                    start = folder,
+                                    category = category,
+                                    title = stringResource(title),
+                                    resumeCount = resumeCount,
+                                    trash = trash,
+                                    onImages = openImages,
+                                    onVideo = openVideo,
+                                    onAudio = openAudio,
+                                    onPdf = { document = it },
+                                    onArchive = openAny,
+                                    onExit = { route = Route.HOME },
+                                )
                             }
                         }
-                    }, onFile = openAny)
-                    Route.FILES, Route.PLACE -> {
-                        val target = if (current == Route.FILES) Target.SEARCH else place
-                        val category = when (target) {
-                            Target.DOCUMENTS -> Category.DOCUMENTS
-                            Target.APK -> Category.APK
-                            Target.ARCHIVES -> Category.ARCHIVES
-                            Target.FAVORITES -> Category.FAVORITES
-                            // STORAGE stands for the large-files list here.
-                            Target.STORAGE -> Category.LARGE
-                            else -> null
+                        Route.PHOTOS -> PhotosScreen(screen, media.images, media.videos, trash, changed, openImages) { editing = it }
+                        Route.VIDEOS -> VideosScreen(screen, media.videos, trash, changed, openVideo)
+                        Route.MUSIC -> MusicScreen(screen, media.audio, player, changed) { route = Route.SETTINGS }
+                        Route.TRASH -> TrashScreen(screen, trash) {
+                            changed()
+                            route = Route.HOME
                         }
-                        val folder = if (target == Target.SDCARD) {
-                            removableRoot(context) ?: root
-                        } else if (target == Target.DOWNLOADS) {
-                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                        } else {
-                            root
-                        }
-                        val title = when (target) {
-                            Target.DOCUMENTS -> R.string.cat_documents
-                            Target.APK -> R.string.cat_apk
-                            Target.ARCHIVES -> R.string.cat_archives
-                            Target.FAVORITES -> R.string.cat_favorites
-                            Target.STORAGE -> R.string.cat_large
-                            Target.DOWNLOADS -> R.string.cat_downloads
-                            Target.INTERNAL -> R.string.internal_storage
-                            Target.SDCARD -> R.string.sd_card
-                            else -> R.string.cat_all
-                        }
-                        key(target) {
-                            BrowserScreen(
-                                modifier = screen,
-                                start = folder,
-                                category = category,
-                                title = stringResource(title),
-                                resumeCount = resumeCount,
-                                trash = trash,
-                                onImages = openImages,
-                                onVideo = openVideo,
-                                onAudio = openAudio,
-                                onPdf = { document = it },
-                                onArchive = openAny,
-                                onExit = { route = Route.HOME },
-                            )
-                        }
+                        Route.SECURITY -> SecurityScreen(screen) { route = Route.HOME }
+                        Route.DUPLICATES -> DuplicatesScreen(screen, trash) { route = Route.STORAGE }
+                        Route.STORAGE -> StorageScreen(
+                            screen,
+                            media,
+                            resumeCount,
+                            onLarge = {
+                                place = Target.STORAGE
+                                route = Route.PLACE
+                            },
+                            onDuplicates = { route = Route.DUPLICATES },
+                            onExit = { route = Route.HOME },
+                            onEmptyFolders = { emptyFolders = true },
+                        )
+                        Route.SETTINGS -> SettingsScreen(
+                            screen,
+                            settings,
+                            resumeCount,
+                            onThemeMode,
+                            onAccent,
+                            onPreset,
+                            onStyle,
+                            haptics,
+                            onHaptics,
+                            onFontScale,
+                            onColors,
+                            onAnimations,
+                            onSwitchLanguage,
+                            onAccess = onRequestAccess,
+                            onSecurity = { route = Route.SECURITY },
+                            onStorage = { route = Route.STORAGE },
+                            onExit = { route = Route.HOME },
+                        )
                     }
-                    Route.PHOTOS -> PhotosScreen(screen, media.images, media.videos, trash, changed, openImages) { editing = it }
-                    Route.VIDEOS -> VideosScreen(screen, media.videos, trash, changed, openVideo)
-                    Route.MUSIC -> MusicScreen(screen, media.audio, player, changed) { route = Route.SETTINGS }
-                    Route.TRASH -> TrashScreen(screen, trash) {
-                        changed()
-                        route = Route.HOME
-                    }
-                    Route.SECURITY -> SecurityScreen(screen) { route = Route.HOME }
-                    Route.DUPLICATES -> DuplicatesScreen(screen, trash) { route = Route.STORAGE }
-                    Route.STORAGE -> StorageScreen(
-                        screen,
-                        media,
-                        resumeCount,
-                        onLarge = {
-                            place = Target.STORAGE
-                            route = Route.PLACE
-                        },
-                        onDuplicates = { route = Route.DUPLICATES },
-                        onExit = { route = Route.HOME },
-                        onEmptyFolders = { emptyFolders = true },
-                    )
-                    Route.SETTINGS -> SettingsScreen(
-                        screen,
-                        settings,
-                        resumeCount,
-                        onThemeMode,
-                        onAccent,
-                        onPreset,
-                        onStyle,
-                        haptics,
-                        onHaptics,
-                        onFontScale,
-                        onColors,
-                        onAnimations,
-                        onSwitchLanguage,
-                        onAccess = onRequestAccess,
-                        onSecurity = { route = Route.SECURITY },
-                        onStorage = { route = Route.STORAGE },
-                        onExit = { route = Route.HOME },
-                    )
                 }
-            }
-            if (player != null && video == null) MiniPlayer(player) { nowPlaying = true }
-            video?.takeIf { !videoFull }?.let { session ->
-                MiniVideoPlayer(session, onExpand = {
-                    player?.pause()
-                    videoFull = true
-                }) { closeVideo() }
+                if (player != null && video == null) MiniPlayer(player) { nowPlaying = true }
+                video?.takeIf { !videoFull }?.let { session ->
+                    MiniVideoPlayer(session, onExpand = {
+                        player?.pause()
+                        videoFull = true
+                    }) { closeVideo() }
+                }
             }
             if (!rail) {
                 NovaDock(
