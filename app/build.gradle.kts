@@ -33,8 +33,8 @@ android {
         applicationId = "app.fellas.file"
         minSdk = 28
         targetSdk = 36
-        versionCode = 29
-        versionName = "0.27.1"
+        versionCode = 30
+        versionName = "0.28.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
