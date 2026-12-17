@@ -206,27 +206,8 @@ fun AppScreen(
             }
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            SwipePager(
-                index = tabs.indexOfFirst { it.first == route },
-                count = tabs.size,
-                enabled = true,
-                animate = settings.animations,
-                onSelect = { route = tabs[it].first },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) { swiping ->
-                AnimatedContent(
-                    targetState = route,
-                    modifier = Modifier.fillMaxSize(),
-                    transitionSpec = {
-                        // While swiping, the pager does the sliding; the content switch itself must be instant.
-                        val time = if (settings.animations && !swiping) 260 else 0
-                        if (swiping) {
-                            androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
-                        } else (fadeIn(tween(time)) + scaleIn(tween(time), initialScale = 0.96f) + slideInHorizontally(tween(time)) { it / 10 })
-                            .togetherWith(fadeOut(tween(time / 2)))
-                    },
-                    label = "screens",
-                ) { current ->
+            // Every screen is declared once and used by both the tab pager and the plain screen switcher.
+            val screenFor: @Composable (Route) -> Unit = { current ->
                     val screen = Modifier.fillMaxSize()
                     when (current) {
                         Route.HOME -> HomeScreen(screen, media, resumeCount, onOpen = { target ->
@@ -332,14 +313,51 @@ fun AppScreen(
                             onExit = { route = Route.HOME },
                         )
                     }
+            }
+            val tabIndex = tabs.indexOfFirst { it.first == route }
+            val pagerState = androidx.compose.foundation.pager.rememberPagerState(initialPage = tabIndex.coerceAtLeast(0)) { tabs.size }
+            // Tapping a tab scrolls the pager; swiping the pager updates the selected tab once it settles.
+            LaunchedEffect(tabIndex) {
+                if (tabIndex >= 0 && tabIndex != pagerState.currentPage) {
+                    if (settings.animations) pagerState.animateScrollToPage(tabIndex) else pagerState.scrollToPage(tabIndex)
                 }
-                if (player != null && video == null) MiniPlayer(player) { nowPlaying = true }
-                video?.takeIf { !videoFull }?.let { session ->
-                    MiniVideoPlayer(session, onExpand = {
-                        player?.pause()
-                        videoFull = true
-                    }) { closeVideo() }
+            }
+            LaunchedEffect(pagerState) {
+                snapshotFlow { pagerState.settledPage }.collect { page ->
+                    val current = tabs.indexOfFirst { it.first == route }
+                    if (current >= 0 && current != page) route = tabs[page].first
                 }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(
+                    // All tab screens share one entry, so moving between tabs is the pager's job alone.
+                    targetState = if (tabIndex >= 0) Route.HOME else route,
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        val time = if (settings.animations) 260 else 0
+                        (fadeIn(tween(time)) + scaleIn(tween(time), initialScale = 0.96f) + slideInHorizontally(tween(time)) { it / 10 })
+                            .togetherWith(fadeOut(tween(time / 2)))
+                    },
+                    label = "screens",
+                ) { group ->
+                    if (group == Route.HOME) {
+                        androidx.compose.foundation.pager.HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            beyondViewportPageCount = 1,
+                            key = { tabs[it].first },
+                        ) { page -> screenFor(tabs[page].first) }
+                    } else {
+                        screenFor(group)
+                    }
+                }
+            }
+            if (player != null && video == null) MiniPlayer(player) { nowPlaying = true }
+            video?.takeIf { !videoFull }?.let { session ->
+                MiniVideoPlayer(session, onExpand = {
+                    player?.pause()
+                    videoFull = true
+                }) { closeVideo() }
             }
             if (!rail) {
                 NovaDock(
