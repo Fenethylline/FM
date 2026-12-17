@@ -218,8 +218,11 @@ fun AppScreen(
                     targetState = route,
                     modifier = Modifier.fillMaxSize(),
                     transitionSpec = {
+                        // While swiping, the pager does the sliding; the content switch itself must be instant.
                         val time = if (settings.animations && !swiping) 260 else 0
-                        (fadeIn(tween(time)) + scaleIn(tween(time), initialScale = 0.96f) + slideInHorizontally(tween(time)) { it / 10 })
+                        if (swiping) {
+                            androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        } else (fadeIn(tween(time)) + scaleIn(tween(time), initialScale = 0.96f) + slideInHorizontally(tween(time)) { it / 10 })
                             .togetherWith(fadeOut(tween(time / 2)))
                     },
                     label = "screens",

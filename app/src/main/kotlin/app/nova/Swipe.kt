@@ -1,6 +1,7 @@
 package app.nova
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -8,7 +9,9 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -39,12 +42,19 @@ fun SwipePager(
     content: @Composable (swiping: Boolean) -> Unit,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    var width by remember { mutableStateOf(1f) }
+    // The finger writes this directly (no coroutine per touch event), and only the draw layer reads it,
+    // so dragging causes no recomposition and no layout work.
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableFloatStateOf(1f) }
     var swiping by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     // Swiping towards the left shows the next tab in left-to-right layouts, the previous one in right-to-left.
     fun neighbour(delta: Float): Int = if (delta < 0f) (if (rtl) index - 1 else index + 1) else (if (rtl) index + 1 else index - 1)
+
+    suspend fun settle(to: Float, spec: androidx.compose.animation.core.AnimationSpec<Float>) {
+        Animatable(dragX).animateTo(to, spec) { dragX = value }
+    }
 
     Box(
         modifier
@@ -53,34 +63,40 @@ fun SwipePager(
                 if (enabled && index >= 0) {
                     Modifier.pointerInput(index, rtl, animate) {
                         detectHorizontalDragGestures(
-                            onDragStart = { scope.launch { offset.stop() } },
-                            onDragCancel = { scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.8f)) } },
+                            onDragCancel = { scope.launch { settle(0f, spring(dampingRatio = 0.8f)) } },
                             onDragEnd = {
-                                val dragged = offset.value
+                                val dragged = dragX
                                 val target = neighbour(dragged)
-                                val far = abs(dragged) > width * 0.22f && target in 0 until count
+                                val far = abs(dragged) > width * 0.18f && target in 0 until count
                                 scope.launch {
                                     if (far && animate) {
+                                        busy = true
                                         val sign = if (dragged < 0f) -1f else 1f
-                                        offset.animateTo(sign * width * 0.3f, tween(100))
+                                        // 1. The current page slides the rest of the way out.
+                                        settle(sign * width, tween(140, easing = LinearOutSlowInEasing))
+                                        // 2. The new page is composed while it is still off screen, so nothing flashes.
                                         swiping = true
                                         onSelect(target)
-                                        offset.snapTo(-sign * width * 0.25f)
-                                        offset.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium))
+                                        withFrameNanos { }
+                                        // 3. It slides in from the other side.
+                                        dragX = -sign * width
+                                        settle(0f, tween(200, easing = LinearOutSlowInEasing))
                                         swiping = false
+                                        busy = false
                                     } else if (far) {
                                         onSelect(target)
-                                        offset.snapTo(0f)
+                                        dragX = 0f
                                     } else {
-                                        offset.animateTo(0f, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium))
+                                        settle(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium))
                                     }
                                 }
                             },
                             onHorizontalDrag = { change, amount ->
-                                change.consume()
-                                val hasTarget = neighbour(amount) in 0 until count
-                                val move = if (hasTarget) amount else amount * 0.25f
-                                scope.launch { offset.snapTo(offset.value + move) }
+                                if (!busy) {
+                                    change.consume()
+                                    val hasTarget = neighbour(amount) in 0 until count
+                                    dragX += if (hasTarget) amount else amount * 0.25f
+                                }
                             },
                         )
                     }
@@ -88,14 +104,7 @@ fun SwipePager(
                     Modifier
                 },
             )
-            .graphicsLayer {
-                val progress = (abs(offset.value) / width).coerceIn(0f, 1f)
-                translationX = offset.value
-                alpha = 1f - progress * 0.45f
-                val scale = 1f - progress * 0.04f
-                scaleX = scale
-                scaleY = scale
-            },
+            .graphicsLayer { translationX = dragX },
     ) {
         content(swiping)
     }
